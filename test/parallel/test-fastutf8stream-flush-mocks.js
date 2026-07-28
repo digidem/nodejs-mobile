@@ -69,7 +69,8 @@ for (const code of ['EBADF', 'EINVAL', 'ENOTSUP', 'EOPNOTSUPP', 'EROFS']) {
 }
 
 // stdout redirected to a regular file is still fsynced by flush().
-{
+// nodejs-mobile patch: spawns a child node process.
+if (!common.isAndroid && !common.isIOS) {
   const dest = getTempFile();
   const fd = openSync(dest, 'w');
   const child = spawnSync(process.execPath, [__filename, 'child-stdout'], {

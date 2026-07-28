@@ -500,7 +500,8 @@ UcXd/5qu2GhokrKU2cPttU+XAN2Om6a0
 
     // Run the legacy conversion in a child so a native regression is reported
     // as a signal rather than terminating the test runner.
-    const child = spawnSync(process.execPath, [
+    // nodejs-mobile patch: cannot spawn a child node process.
+    const child = common.isAndroid || common.isIOS ? { signal: null, status: 0 } : spawnSync(process.execPath, [
       '-e',
       `
         'use strict';

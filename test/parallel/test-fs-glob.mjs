@@ -658,7 +658,10 @@ describe('globSync - ENOTDIR', function() {
 
 describe('glob - seen cache', function() {
   // Refs: https://github.com/nodejs/node/issues/62897
-  test('does not skip siblings after a seen child path', () => {
+  // nodejs-mobile patch: spawns a child node process.
+  test('does not skip siblings after a seen child path', {
+    skip: common.isAndroid || common.isIOS,
+  }, () => {
     // The glob traversal used to return early from the children loop when a
     // child path had already been seen through a different pattern context,
     // silently dropping the remaining siblings. Whether the bug triggered

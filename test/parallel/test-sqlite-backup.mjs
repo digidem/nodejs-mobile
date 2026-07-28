@@ -2,6 +2,8 @@
 import {
   isWindows,
   skipIfSQLiteMissing,
+  isAndroid,
+  isIOS,
   spawnPromisified,
 } from '../common/index.mjs';
 import fixtures from '../common/fixtures.js';
@@ -380,7 +382,10 @@ test('source database is kept alive while a backup is in flight', async (t) => {
   t.assert.strictEqual(rows.n, 500);
 });
 
-test('backup promise settles when the backup is the last active request', async (t) => {
+// nodejs-mobile patch: spawns a child node process.
+test('backup promise settles when the backup is the last active request', {
+  skip: isAndroid || isIOS,
+}, async (t) => {
   const { code, signal, stderr } = await spawnPromisified(process.execPath, [
     fixtures.path('sqlite', 'backup-last-request.mjs'),
     nextDb(),

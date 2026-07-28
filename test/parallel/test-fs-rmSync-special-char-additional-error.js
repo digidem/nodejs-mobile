@@ -43,7 +43,9 @@ try {
   }, (err) => {
     // Verify that the error is due to permission restrictions
     let expectedCode = 'EACCES';
-    if (common.isMacOS) {
+    // nodejs-mobile patch: mobile links libc++, whose std::filesystem::remove_all
+    // reports ENOTEMPTY here, as on macOS.
+    if (common.isMacOS || common.isAndroid || common.isIOS) {
       expectedCode = 'ENOTEMPTY';
     } else if (common.isWindows) {
       expectedCode = 'EPERM';
