@@ -15,7 +15,7 @@ Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
  2 files changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/src/node.cc b/src/node.cc
-index 92c5fd8cb6..5bd029b5a2 100644
+index 0fe98bee62..6a8ea9633b 100644
 --- a/src/node.cc
 +++ b/src/node.cc
 @@ -698,6 +698,8 @@ void ResetStdio() {

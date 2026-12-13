@@ -16,7 +16,7 @@ series itself.
 Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
 Co-authored-by: Andre Staltz <andre@staltz.com>
 ---
- test/parallel/parallel.status                 | 1473 +++++++++++++++++
+ test/parallel/parallel.status                 | 1495 +++++++++++++++++
  test/parallel/test-dgram-bind-fd.js           |    2 +-
  test/parallel/test-dgram-membership.js        |   10 +-
  .../parallel/test-dgram-socket-buffer-size.js |    2 +-
@@ -54,13 +54,13 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  test/sequential/sequential.status             |  129 ++
  test/sequential/test-async-wrap-getasyncid.js |   15 +-
  test/sequential/test-fs-watch.js              |    4 +
- 38 files changed, 1796 insertions(+), 49 deletions(-)
+ 38 files changed, 1818 insertions(+), 49 deletions(-)
 
 diff --git a/test/parallel/parallel.status b/test/parallel/parallel.status
-index d13efc8ac1..0536fbccdd 100644
+index 38581a1e40..7f2adccb5e 100644
 --- a/test/parallel/parallel.status
 +++ b/test/parallel/parallel.status
-@@ -160,6 +160,1479 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
+@@ -151,6 +151,1501 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
  test-tls-set-default-ca-certificates-reset-fetch: SKIP
  test-inspector-invalid-protocol: SKIP
  
@@ -91,7 +91,11 @@ index d13efc8ac1..0536fbccdd 100644
 +test-coverage-with-inspector-disabled: SKIP
 +test-crypto-fips: SKIP
 +test-crypto-provider-cache-snapshot: SKIP
++test-crypto-public-pem-no-prompt: SKIP
++test-crypto-random-cache-snapshot: SKIP
++test-crypto-randomfillsync-trace-sync-io: SKIP
 +test-crypto-secure-heap: SKIP
++test-crypto-x509: SKIP
 +test-cwd-enoent*: SKIP
 +test-debug-usage: SKIP
 +test-debugger-address: SKIP
@@ -134,8 +138,10 @@ index d13efc8ac1..0536fbccdd 100644
 +test-dummy-stdio: SKIP
 +test-env-var-no-warnings: SKIP
 +test-error-reporting: SKIP
++test-fastutf8stream-flush-mocks: SKIP
 +test-force-repl*: SKIP
 +test-fs-glob-no-follow-symlink-globstar: SKIP
++test-fs-negative-zero: SKIP
 +test-fs-readfile-error: SKIP
 +test-fs-readfile-pipe*: SKIP
 +test-fs-readfilesync-pipe-large: SKIP
@@ -159,6 +165,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-heap-prof-sigint: SKIP
 +test-heapsnapshot-near-heap-limit-by-api-in-worker: SKIP
 +test-heapsnapshot-near-heap-limit-worker: SKIP
++test-http-agent-free-socket-reuse-data-guard: SKIP
 +test-http-chunk-problem: SKIP
 +test-http-debug: SKIP
 +test-http-full-response: SKIP
@@ -194,6 +201,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-net-listen-exclusive-random-ports: SKIP
 +test-net-server-connections-child-null: SKIP
 +test-net-socket-constructor: SKIP
++test-net-socket-has-pending-read-pipe: SKIP
 +test-node-output-console: SKIP
 +test-node-output-errors: SKIP
 +test-node-output-sourcemaps: SKIP
@@ -304,6 +312,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-snapshot-gzip: SKIP
 +test-snapshot-incompatible: SKIP
 +test-snapshot-namespaced-builtin: SKIP
++test-snapshot-perf-hooks-gc-observer: SKIP
 +test-snapshot-typescript: SKIP
 +test-snapshot-umd: SKIP
 +test-snapshot-warning: SKIP
@@ -351,6 +360,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-tls-handshake-exception: SKIP
 +test-tls-ticket-cluster: SKIP
 +test-tls-wrap-econnreset-pipe: SKIP
++test-tls13-ciphers: SKIP
 +test-trace-atomics-wait: SKIP
 +test-trace-events-all: SKIP
 +test-trace-events-binding: SKIP
@@ -393,6 +403,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-vm-syntax-error-stderr: SKIP
 +test-webcrypto-prototype-pollution: SKIP
 +test-worker-init-failure: SKIP
++test-worker-message-port-transfer-filehandle-fd0: SKIP
 +test-worker-message-type-unknown: SKIP
 +test-worker-on-process-exit: SKIP
 +test-worker-process-env: SKIP
@@ -740,7 +751,11 @@ index d13efc8ac1..0536fbccdd 100644
 +test-crypto-fips: SKIP
 +test-crypto-no-algorithm: SKIP
 +test-crypto-provider-cache-snapshot: SKIP
++test-crypto-public-pem-no-prompt: SKIP
++test-crypto-random-cache-snapshot: SKIP
++test-crypto-randomfillsync-trace-sync-io: SKIP
 +test-crypto-secure-heap: SKIP
++test-crypto-x509: SKIP
 +test-cwd-enoent*: SKIP
 +test-debug-usage: SKIP
 +test-debugger-address: SKIP
@@ -795,8 +810,10 @@ index d13efc8ac1..0536fbccdd 100644
 +test-dummy-stdio: SKIP
 +test-env-var-no-warnings: SKIP
 +test-error-reporting: SKIP
++test-fastutf8stream-flush-mocks: SKIP
 +test-force-repl*: SKIP
 +test-fs-glob-no-follow-symlink-globstar: SKIP
++test-fs-negative-zero: SKIP
 +test-fs-readfile-error: SKIP
 +test-fs-readfile-pipe*: SKIP
 +test-fs-readfilesync-pipe-large: SKIP
@@ -821,6 +838,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-heap-prof-sigint: SKIP
 +test-heapsnapshot-near-heap-limit-by-api-in-worker: SKIP
 +test-heapsnapshot-near-heap-limit-worker: SKIP
++test-http-agent-free-socket-reuse-data-guard: SKIP
 +test-http-chunk-problem: SKIP
 +test-http-debug: SKIP
 +test-http-full-response: SKIP
@@ -855,6 +873,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-net-listen-exclusive-random-ports: SKIP
 +test-net-server-connections-child-null: SKIP
 +test-net-socket-constructor: SKIP
++test-net-socket-has-pending-read-pipe: SKIP
 +test-node-output-console: SKIP
 +test-node-output-errors: SKIP
 +test-node-output-eval: SKIP
@@ -962,6 +981,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-snapshot-gzip: SKIP
 +test-snapshot-incompatible: SKIP
 +test-snapshot-namespaced-builtin: SKIP
++test-snapshot-perf-hooks-gc-observer: SKIP
 +test-snapshot-typescript: SKIP
 +test-snapshot-umd: SKIP
 +test-snapshot-warning: SKIP
@@ -1009,6 +1029,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-tls-handshake-exception: SKIP
 +test-tls-ticket-cluster: SKIP
 +test-tls-wrap-econnreset-pipe: SKIP
++test-tls13-ciphers: SKIP
 +test-trace-atomics-wait: SKIP
 +test-trace-events-all: SKIP
 +test-trace-events-binding: SKIP
@@ -1050,6 +1071,7 @@ index d13efc8ac1..0536fbccdd 100644
 +test-vm-syntax-error-stderr: SKIP
 +test-webcrypto-prototype-pollution: SKIP
 +test-worker-init-failure: SKIP
++test-worker-message-port-transfer-filehandle-fd0: SKIP
 +test-worker-message-type-unknown: SKIP
 +test-worker-on-process-exit: SKIP
 +test-worker-process-env: SKIP
@@ -1537,9 +1559,9 @@ index d13efc8ac1..0536fbccdd 100644
 +#
 +test-https-client-renegotiation-limit: PASS, FLAKY
 +test-https-selfsigned-no-keycertsign-no-crash: PASS, FLAKY
- [$asan==on]
- # https://github.com/nodejs/node/issues/39655
- test-cluster-primary-error: PASS, FLAKY
+ [$arch==loong64]
+ # https://github.com/nodejs/node/issues/51662
+ test-http-correct-hostname: SKIP
 diff --git a/test/parallel/test-dgram-bind-fd.js b/test/parallel/test-dgram-bind-fd.js
 index daf7f8064b..76c2ce82dd 100644
 --- a/test/parallel/test-dgram-bind-fd.js
@@ -1609,7 +1631,7 @@ index 51d7153de0..9b1395f99b 100644
    assert.strictEqual(err.dest, dest);
  }
 diff --git a/test/parallel/test-fs-glob.mjs b/test/parallel/test-fs-glob.mjs
-index 869fbcac0d..893887dc36 100644
+index 9e903d84cc..8fb576cd56 100644
 --- a/test/parallel/test-fs-glob.mjs
 +++ b/test/parallel/test-fs-glob.mjs
 @@ -658,7 +658,10 @@ describe('globSync - ENOTDIR', function() {
@@ -1729,7 +1751,7 @@ index e35ad87363..fef94c8620 100644
  function recurse() {
    fs.readdirSync('.');
 diff --git a/test/parallel/test-fs-readdir-ucs2.js b/test/parallel/test-fs-readdir-ucs2.js
-index 264858ec6a..91442eb506 100644
+index b541ecd32f..c05ebe9bc0 100644
 --- a/test/parallel/test-fs-readdir-ucs2.js
 +++ b/test/parallel/test-fs-readdir-ucs2.js
 @@ -1,7 +1,7 @@
@@ -2223,10 +2245,10 @@ index ee5f54fd90..f703409f4c 100644
      fixtures.path('sqlite', 'backup-last-request.mjs'),
      nextDb(),
 diff --git a/test/parallel/test-watch-mode-files_watcher.mjs b/test/parallel/test-watch-mode-files_watcher.mjs
-index e1595350cd..f5d84f7480 100644
+index 10e078286e..9c4ec8787d 100644
 --- a/test/parallel/test-watch-mode-files_watcher.mjs
 +++ b/test/parallel/test-watch-mode-files_watcher.mjs
-@@ -199,6 +199,8 @@ describe('watch mode file watcher', () => {
+@@ -228,6 +228,8 @@ describe('watch mode file watcher', () => {
         assert.deepStrictEqual(watcher.watchedPaths, []);
       });
  
@@ -2235,17 +2257,17 @@ index e1595350cd..f5d84f7480 100644
    it('should watch files from subprocess IPC events', async () => {
      const file = fixtures.path('watch-mode/ipc.js');
      const child = spawn(process.execPath, [file], { stdio: ['pipe', 'pipe', 'pipe', 'ipc'], encoding: 'utf8' });
-@@ -210,4 +212,5 @@ describe('watch mode file watcher', () => {
+@@ -241,4 +243,5 @@ describe('watch mode file watcher', () => {
      }
      assert.deepStrictEqual(watcher.watchedPaths, expected);
    });
 +  */
  });
 diff --git a/test/sequential/sequential.status b/test/sequential/sequential.status
-index 6b5714500b..9c8a8e0f5c 100644
+index f155b67473..cdf404aad1 100644
 --- a/test/sequential/sequential.status
 +++ b/test/sequential/sequential.status
-@@ -43,6 +43,135 @@ test-perf-hooks: SKIP
+@@ -33,6 +33,135 @@ test-perf-hooks: SKIP
  # https://github.com/nodejs/node/issues/39683
  test-tls-psk-client: PASS, FLAKY
  

@@ -153,10 +153,10 @@ index 5470fd2bd9..4db0a9d5c6 100644
      return result
  
 diff --git a/tools/test.py b/tools/test.py
-index 1495182fcc..8aa12d755a 100755
+index e2e1a0257d..0ac28c50c8 100755
 --- a/tools/test.py
 +++ b/tools/test.py
-@@ -1746,6 +1746,12 @@ def Main():
+@@ -1749,6 +1749,12 @@ def Main():
          'asan': get_asan_state(vm, context),
          'pointer_compression': get_pointer_compression_state(vm, context),
        }
