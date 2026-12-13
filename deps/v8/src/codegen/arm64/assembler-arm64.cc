@@ -70,7 +70,9 @@ constexpr unsigned CpuFeaturesFromCompiler() {
 #if defined(__ARM_FEATURE_DOTPROD)
   features |= 1u << DOTPROD;
 #endif
-#if defined(__ARM_FEATURE_ATOMICS)
+// The snapshot's builtins are generated on the build machine, whose compiler
+// has LSE; an iOS build also has to run on A10 and A10X, which do not.
+#if defined(__ARM_FEATURE_ATOMICS) && !defined(V8_TARGET_OS_IOS)
   features |= 1u << LSE;
 #endif
 // There is no __ARM_FEATURE_PMULL macro; instead, __ARM_FEATURE_AES
