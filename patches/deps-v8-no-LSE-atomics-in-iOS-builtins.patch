@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: imsai-sh <14907300+imsai-sh@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 08:45:34 +0000
+Subject: [PATCH] deps,v8: no LSE atomics in iOS builtins
+
+V8 generates its builtins into the snapshot while Node is being built,
+and takes the CPU features they may use from the compiler that builds
+mksnapshot. On an Apple Silicon host that compiler defines
+__ARM_FEATURE_ATOMICS, so Atomics.add and its siblings come out as
+ARMv8.1 LSE instructions with nothing to fall back on. A10 and A10X have
+no LSE: iPad (6th and 7th generation) and iPad Pro (2nd generation) die
+of SIGILL in Builtins_AtomicsAdd, in practice on the first
+process.chdir() after node:worker_threads has been loaded.
+
+CpuFeaturesFromCompiler() already leaves JSCVT out of iOS builds; this
+does the same for LSE. With it the device slice holds no LSE
+instruction, where it had 56.
+
+Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ deps/v8/src/codegen/arm64/assembler-arm64.cc | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/deps/v8/src/codegen/arm64/assembler-arm64.cc b/deps/v8/src/codegen/arm64/assembler-arm64.cc
+index 427256d8c6..6a3ea043a7 100644
+--- a/deps/v8/src/codegen/arm64/assembler-arm64.cc
++++ b/deps/v8/src/codegen/arm64/assembler-arm64.cc
+@@ -70,7 +70,9 @@ constexpr unsigned CpuFeaturesFromCompiler() {
+ #if defined(__ARM_FEATURE_DOTPROD)
+   features |= 1u << DOTPROD;
+ #endif
+-#if defined(__ARM_FEATURE_ATOMICS)
++// The snapshot's builtins are generated on the build machine, whose compiler
++// has LSE; an iOS build also has to run on A10 and A10X, which do not.
++#if defined(__ARM_FEATURE_ATOMICS) && !defined(V8_TARGET_OS_IOS)
+   features |= 1u << LSE;
+ #endif
+ // There is no __ARM_FEATURE_PMULL macro; instead, __ARM_FEATURE_AES
