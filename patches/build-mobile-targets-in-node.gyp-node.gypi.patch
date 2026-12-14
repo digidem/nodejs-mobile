@@ -21,10 +21,10 @@ Co-authored-by: Julia Samól <j.samol@papers.ch>
  2 files changed, 30 insertions(+), 8 deletions(-)
 
 diff --git a/node.gyp b/node.gyp
-index c58f4812e2..d8b6eb51f5 100644
+index 930a567938..6be66c561a 100644
 --- a/node.gyp
 +++ b/node.gyp
-@@ -68,6 +68,11 @@
+@@ -69,6 +69,11 @@
        'deps/acorn/acorn/dist/acorn.js',
        'deps/acorn/acorn-walk/dist/walk.js',
        'deps/minimatch/index.js',
@@ -36,7 +36,7 @@ index c58f4812e2..d8b6eb51f5 100644
        '<@(node_builtin_shareable_builtins)',
      ],
      'node_sources': [
-@@ -923,7 +928,8 @@
+@@ -925,7 +930,8 @@
              '<@(node_quic_sources)',
            ],
          }],
@@ -46,7 +46,7 @@ index c58f4812e2..d8b6eb51f5 100644
            'target_arch=="x64" and '
            'node_target_type=="executable"', {
            'defines': [ 'NODE_ENABLE_LARGE_CODE_PAGES=1' ],
-@@ -1405,8 +1411,9 @@
+@@ -1418,8 +1424,9 @@
          ['OS=="solaris"', {
            'ldflags': [ '-I<(SHARED_INTERMEDIATE_DIR)' ]
          }],
@@ -58,7 +58,7 @@ index c58f4812e2..d8b6eb51f5 100644
            'type': 'none',
          }],
          [ 'node_shared=="true"', {
-@@ -1627,7 +1634,8 @@
+@@ -1577,7 +1584,8 @@
          [ 'node_shared_libuv=="false"', {
            'dependencies': [ 'deps/uv/uv.gyp:libuv#host' ],
          }],
@@ -69,7 +69,7 @@ index c58f4812e2..d8b6eb51f5 100644
          }],
          [ 'debug_node=="true"', {
 diff --git a/node.gypi b/node.gypi
-index 6587270c9e..ffce5184cd 100644
+index 18bdeeb467..06ecab982f 100644
 --- a/node.gypi
 +++ b/node.gypi
 @@ -264,6 +264,11 @@
@@ -112,9 +112,9 @@ index 6587270c9e..ffce5184cd 100644
              # -force_load or --whole-archive are not applicable for
              # the static library
              [ 'force_load=="true"', {
-@@ -461,5 +470,10 @@
-     }, {
-       'defines': [ 'HAVE_QUIC=0' ]
+@@ -458,5 +467,10 @@
+         }],
+       ],
      }],
 +    [ 'OS=="android" or OS=="ios"', {
 +      'defines': [
