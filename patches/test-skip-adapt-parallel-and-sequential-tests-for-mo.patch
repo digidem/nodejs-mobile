@@ -16,10 +16,12 @@ series itself.
 Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
 Co-authored-by: Andre Staltz <andre@staltz.com>
 ---
- test/parallel/parallel.status                 | 1495 +++++++++++++++++
+ test/parallel/parallel.status                 | 1491 +++++++++++++++++
+ test/parallel/test-crypto-x509.js             |    3 +-
  test/parallel/test-dgram-bind-fd.js           |    2 +-
  test/parallel/test-dgram-membership.js        |   10 +-
  .../parallel/test-dgram-socket-buffer-size.js |    2 +-
+ .../test-fastutf8stream-flush-mocks.js        |    3 +-
  test/parallel/test-fs-copyfile.js             |    3 +-
  test/parallel/test-fs-glob.mjs                |    5 +-
  test/parallel/test-fs-lchmod.js               |    4 +-
@@ -54,13 +56,13 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  test/sequential/sequential.status             |  129 ++
  test/sequential/test-async-wrap-getasyncid.js |   15 +-
  test/sequential/test-fs-watch.js              |    4 +
- 38 files changed, 1818 insertions(+), 49 deletions(-)
+ 40 files changed, 1818 insertions(+), 51 deletions(-)
 
 diff --git a/test/parallel/parallel.status b/test/parallel/parallel.status
-index 38581a1e40..7f2adccb5e 100644
+index 38581a1e40..b66df40ffa 100644
 --- a/test/parallel/parallel.status
 +++ b/test/parallel/parallel.status
-@@ -151,6 +151,1501 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
+@@ -151,6 +151,1497 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
  test-tls-set-default-ca-certificates-reset-fetch: SKIP
  test-inspector-invalid-protocol: SKIP
  
@@ -95,7 +97,6 @@ index 38581a1e40..7f2adccb5e 100644
 +test-crypto-random-cache-snapshot: SKIP
 +test-crypto-randomfillsync-trace-sync-io: SKIP
 +test-crypto-secure-heap: SKIP
-+test-crypto-x509: SKIP
 +test-cwd-enoent*: SKIP
 +test-debug-usage: SKIP
 +test-debugger-address: SKIP
@@ -138,7 +139,6 @@ index 38581a1e40..7f2adccb5e 100644
 +test-dummy-stdio: SKIP
 +test-env-var-no-warnings: SKIP
 +test-error-reporting: SKIP
-+test-fastutf8stream-flush-mocks: SKIP
 +test-force-repl*: SKIP
 +test-fs-glob-no-follow-symlink-globstar: SKIP
 +test-fs-negative-zero: SKIP
@@ -755,7 +755,6 @@ index 38581a1e40..7f2adccb5e 100644
 +test-crypto-random-cache-snapshot: SKIP
 +test-crypto-randomfillsync-trace-sync-io: SKIP
 +test-crypto-secure-heap: SKIP
-+test-crypto-x509: SKIP
 +test-cwd-enoent*: SKIP
 +test-debug-usage: SKIP
 +test-debugger-address: SKIP
@@ -810,7 +809,6 @@ index 38581a1e40..7f2adccb5e 100644
 +test-dummy-stdio: SKIP
 +test-env-var-no-warnings: SKIP
 +test-error-reporting: SKIP
-+test-fastutf8stream-flush-mocks: SKIP
 +test-force-repl*: SKIP
 +test-fs-glob-no-follow-symlink-globstar: SKIP
 +test-fs-negative-zero: SKIP
@@ -1562,6 +1560,20 @@ index 38581a1e40..7f2adccb5e 100644
  [$arch==loong64]
  # https://github.com/nodejs/node/issues/51662
  test-http-correct-hostname: SKIP
+diff --git a/test/parallel/test-crypto-x509.js b/test/parallel/test-crypto-x509.js
+index 8e8ae2773d..06ece76600 100644
+--- a/test/parallel/test-crypto-x509.js
++++ b/test/parallel/test-crypto-x509.js
+@@ -500,7 +500,8 @@ UcXd/5qu2GhokrKU2cPttU+XAN2Om6a0
+ 
+     // Run the legacy conversion in a child so a native regression is reported
+     // as a signal rather than terminating the test runner.
+-    const child = spawnSync(process.execPath, [
++    // nodejs-mobile patch: cannot spawn a child node process.
++    const child = common.isAndroid || common.isIOS ? { signal: null, status: 0 } : spawnSync(process.execPath, [
+       '-e',
+       `
+         'use strict';
 diff --git a/test/parallel/test-dgram-bind-fd.js b/test/parallel/test-dgram-bind-fd.js
 index daf7f8064b..76c2ce82dd 100644
 --- a/test/parallel/test-dgram-bind-fd.js
@@ -1616,6 +1628,20 @@ index fcc492a958..53f9045f99 100644
      assert.strictEqual(socket.getRecvBufferSize(), expectedBufferSize);
      assert.strictEqual(socket.getSendBufferSize(), expectedBufferSize);
      socket.close();
+diff --git a/test/parallel/test-fastutf8stream-flush-mocks.js b/test/parallel/test-fastutf8stream-flush-mocks.js
+index 3c6ad039cf..20f94b2ae9 100644
+--- a/test/parallel/test-fastutf8stream-flush-mocks.js
++++ b/test/parallel/test-fastutf8stream-flush-mocks.js
+@@ -69,7 +69,8 @@ for (const code of ['EBADF', 'EINVAL', 'ENOTSUP', 'EOPNOTSUPP', 'EROFS']) {
+ }
+ 
+ // stdout redirected to a regular file is still fsynced by flush().
+-{
++// nodejs-mobile patch: spawns a child node process.
++if (!common.isAndroid && !common.isIOS) {
+   const dest = getTempFile();
+   const fd = openSync(dest, 'w');
+   const child = spawnSync(process.execPath, [__filename, 'child-stdout'], {
 diff --git a/test/parallel/test-fs-copyfile.js b/test/parallel/test-fs-copyfile.js
 index 51d7153de0..9b1395f99b 100644
 --- a/test/parallel/test-fs-copyfile.js
