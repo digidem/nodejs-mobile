@@ -16,6 +16,7 @@ src-skip-unclonable-env-vars-on-Android.patch	src/node_env_var.cc
 src-expose-the-mobile-version-key-in-metadata.patch	src/node_metadata.cc
 src-expose-the-mobile-version-key-in-metadata.patch	src/node_metadata.h
 src-crypto-mobile-adjustment-in-crypto_context.cc.patch	src/crypto/crypto_context.cc
+src-return-from-node-Start-on-process.exit.patch	src/node_main_instance.cc
 deps-uv-mobile-libuv-patches.patch	deps/uv/src/unix/darwin.c
 deps-uv-mobile-libuv-patches.patch	deps/uv/src/unix/fs.c
 deps-uv-mobile-libuv-patches.patch	deps/uv/uv.gyp

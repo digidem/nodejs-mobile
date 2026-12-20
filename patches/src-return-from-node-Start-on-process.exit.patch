@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "gmaclennan-agent[bot]"
+ <364848818+gmaclennan-agent[bot]@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 12:00:00 +0000
+Subject: [PATCH] src: return from node::Start() on process.exit()
+
+An embedded node shares the host app's process. Upstream's default
+process exit handler, reached by process.exit() and by an uncaught
+exception, disposes the platform and calls libc exit(), which on iOS
+takes the whole app down and on Android skips the embedder's own
+shutdown. On NODE_MOBILE builds the main environment gets the handler
+workers use instead: record the code and Stop() the environment, so
+node::Start() returns it through node's normal teardown. Gates:
+test-mobile-process-exit-teardown, test-mobile-uncaught-exception-exit
+---
+ src/node_main_instance.cc | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/src/node_main_instance.cc b/src/node_main_instance.cc
+index 6f674df3ed..610a43b688 100644
+--- a/src/node_main_instance.cc
++++ b/src/node_main_instance.cc
+@@ -1,5 +1,6 @@
+ #include "node_main_instance.h"
+ #include <memory>
++#include <optional>
+ #if HAVE_OPENSSL
+ #include "crypto/crypto_util.h"
+ #endif  // HAVE_OPENSSL
+@@ -91,12 +92,29 @@ ExitCode NodeMainInstance::Run() {
+   HandleScope handle_scope(isolate_);
+ 
+   ExitCode exit_code = ExitCode::kNoFailure;
++#ifdef NODE_MOBILE
++  // Declared before env: the handler must outlive FreeEnvironment().
++  std::optional<ExitCode> requested_exit;
++#endif
+   DeleteFnPtr<Environment, FreeEnvironment> env =
+       CreateMainEnvironment(&exit_code);
+   CHECK_NOT_NULL(env);
++#ifdef NODE_MOBILE
++  // Node shares the host app's process, so process.exit() and fatal
++  // exceptions must stop this environment and return from node::Start(), as
++  // they do in a worker, not call exit() and take the app down with them.
++  SetProcessExitHandler(env.get(),
++                        [&requested_exit](Environment* env, int code) {
++                          requested_exit = static_cast<ExitCode>(code);
++                          Stop(env);
++                        });
++#endif
+ 
+   Context::Scope context_scope(env->context());
+   Run(&exit_code, env.get());
++#ifdef NODE_MOBILE
++  if (requested_exit.has_value()) exit_code = *requested_exit;
++#endif
+   return exit_code;
+ }
+ 

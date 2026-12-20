@@ -20,27 +20,15 @@ and `simctl --console` are shared, lossy streams that truncate and ring-buffer-
 evict, so a dropped line would read as a false failure. The token prevents a
 stale file or a spawned grandchild from being mis-attributed.
 
-A test that calls `process.exit()` never unwinds back to the native caller —
-libc `exit()` runs first — so the native write never happens. The app therefore
-also drops a small `exit-verdict-hook.js` into its sandbox at launch and
-preloads it via `NODE_OPTIONS=--require` (which stays out of
-`process.execArgv`), registering a `process.on('exit')` handler that writes the
-real code. The handler is confined to the main thread, so a worker calling
-`process.exit()` cannot overwrite the parent's verdict, and it `require()`s
-nothing until the process is already exiting, so it adds no entries to
-`process.moduleLoadList` (which `test-bootstrap-modules` asserts on exactly).
-The `atexit` `FAIL` fallback remains for the cases that reach neither path — a
-crash or an abort — and checks for an existing verdict file rather than only its
-own flag, so it cannot clobber what the hook just wrote.
-
-This matters far beyond tests that exit deliberately: `common.skip()` ends in
-`process.exit(0)`, so every test that self-skips at runtime — no QUIC, no
-crypto, Windows-only, debug-build-only — depends on the hook to be scored
-correctly. That is also why it is installed unconditionally: which tests need
-it is decided at runtime, and its only observable trace is one extra
-`process.on('exit')` listener. (A test that calls
-`process.removeAllListeners('exit')` would drop the hook and score FAIL —
-none currently does.)
+`process.exit()` and uncaught exceptions return through `node_start()` too:
+the exit-handler patch (see [PATCHES.md](./PATCHES.md#the-series)) stops the
+environment, runs node's teardown and returns the code, rather than calling libc
+`exit()`. That matters beyond tests that exit on purpose, since `common.skip()`
+ends in `process.exit(0)`. It also means the verdict is written only after
+teardown has finished, so a crash while tearing down (an addon's clean-up hook, a
+worker that won't stop) counts as a FAIL rather than hiding behind an early
+verdict. The `atexit` `FAIL` fallback remains for anything that still reaches
+libc `exit()`.
 
 A run that produces no verdict file at all is a FAIL, and the proxy says which
 kind: the Android one polls the app process alongside the file, so a native
@@ -406,19 +394,11 @@ iOS, and don't use the `ignore` option there.
 
 ### Tests under `--permission`
 
-A test that runs with `--permission` but without `--allow-fs-write` cannot be
-scored when it calls `process.exit()`: the harness writes its verdict to a file
-from a `process.on('exit')` hook, and the permission model — correctly — denies
-that write, so no verdict lands and the run reports FAIL whatever the test did.
-This is not fixable from inside the sandbox doing the denying. The affected
-cases are skipped, with that reason recorded next to them in `parallel.status`.
-
-The flags header is not the whole story: a test that starts with
-`--allow-fs-write` and then calls `process.permission.drop('fs.write')` (or
-`drop('fs')`) has the same problem from that point on, and the exit hook runs
-after it. Read the `drop()` calls, not just the `// Flags:` line. Every
-upstream release adds a few of these — → [UPGRADING.md](./UPGRADING.md#new-upstream-tests)
-for the triage to run when the base moves.
+About thirty `--permission` tests are skipped in `parallel.status` because the
+harness used to write the verdict for `process.exit()` from a JS
+`process.on('exit')` hook, and the permission model denied that write. The verdict
+is now written natively after `node_start()` returns, outside the permission
+model, so these skips are candidates to lift once a device run confirms them.
 
 ### The NAPI addon gate
 

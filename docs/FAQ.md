@@ -20,7 +20,7 @@ npm modules can be used with nodejs-mobile. They need to be installed at develop
 Not every API is supported on mobile, the main reason for this being that the mobile operating systems won't allow applications to call certain APIs that are expected to be available on other operating systems. Examples:
 
 - `child_process.spawn()`, `child_process.fork()` and other APIs that create new processes will run into permission issues
-- `process.exit()` is not allowed by the Apple App Store guidelines
+- `process.exit()` and uncaught exceptions end Node.js, not the app: `node::Start()` returns the exit code to the embedder, which decides what happens next. Node can't be started again in the same process.
 - `os.cpus()` returns unreliable or no data on mobile:
   - **iOS**: CPU speed values are always 0.
   - **Android 8.0+**: the call returns `undefined` (the OS no longer exposes per-core frequency to apps).

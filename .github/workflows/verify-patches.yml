@@ -88,8 +88,8 @@ jobs:
       # the materialized tree so an upstream bump can't silently shrink it.
       # tools/test.py ignores a path that matches nothing, so a deleted or
       # renamed upstream test would otherwise vanish from the gate while every
-      # job stays green. (process.exit() is fine here: the app preloads an
-      # exit-verdict hook that records the real code — docs/TESTING.md.)
+      # job stays green. (process.exit() is fine here: it returns from
+      # node_start() with the real code — docs/TESTING.md.)
       - name: Lint the curated device-test list
         run: |
           set -euo pipefail
