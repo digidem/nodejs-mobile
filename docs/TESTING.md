@@ -407,6 +407,14 @@ addon (`tools/mobile-test/addon/`) against that build's library and loads it in
 the testnode app — proving a real `.node` addon `dlopen`s and runs (the
 "blocker B-1" check the symbol-grep smoke only approximates).
 
+A second addon, **teardown-native**, gates the exit handler patch. It opens
+what real addons keep open (an env clean-up hook, an async clean-up hook that
+closes a UDP handle as udx-native does, threadpool work still running, and a
+native thread feeding a threadsafe function), then calls `process.exit(0)`.
+The first run passes only if `node_start()` returns 0 after teardown. The
+second, `test-addon-teardown-check.js`, reads the marker file the hooks
+appended to during teardown and checks that each of them ran.
+
 ## Running tests locally
 
 Every command in this section runs from a materialized source tree — the
@@ -482,5 +490,8 @@ goes through BrowserStack).
 # Android (after prepare-android-test.sh):
 ./tools/mobile-test/addon/build-android-addon.sh "$ANDROID_NDK_HOME" x86_64 out_android/x86_64 out_android/libnode/include/node ./crcnative.node
 ./tools/mobile-test/addon/run-android-addon.sh ./crcnative.node
+# Exit-teardown gate: build with the addon dir, run the test, then the check.
+./tools/mobile-test/addon/build-android-addon.sh "$ANDROID_NDK_HOME" x86_64 out_android/x86_64 out_android/libnode/include/node ./teardownnative.node teardown-native
+for t in test-addon-teardown.js test-addon-teardown-check.js; do ./tools/mobile-test/addon/run-android-addon.sh ./teardownnative.node tools/mobile-test/addon/teardown-native/$t teardownnative.node; done
 # iOS simulator (after prepare-ios-sim-tests.sh): see tools/mobile-test/addon/build-ios-addon.sh + run-ios-addon.sh
 ```

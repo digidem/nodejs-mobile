@@ -130,6 +130,22 @@ jobs:
             "${{ steps.boot-sim.outputs.udid }}" \
             "$PWD/crcnative.node"
 
+      # Exit-teardown gate: process.exit() with an addon's clean-up hooks, a UDP
+      # handle, threadpool work and a native thread all live; the second run
+      # checks the marker the hooks wrote during teardown.
+      - name: Run addon exit-teardown gate on simulator
+        run: |
+          ./tools/mobile-test/addon/build-ios-addon.sh \
+            out_ios/NodeMobile.xcframework ios-arm64-simulator nm-ios/include/node \
+            "$PWD/teardownnative.node" teardown-native
+          for t in test-addon-teardown.js test-addon-teardown-check.js; do
+            ./tools/mobile-test/addon/run-ios-addon.sh \
+              "$PWD/out_ios_testnode/Release-iphonesimulator/testnode.app" \
+              "${{ steps.boot-sim.outputs.udid }}" \
+              "$PWD/teardownnative.node" \
+              "$PWD/tools/mobile-test/addon/teardown-native/$t" teardownnative.node
+          done
+
       - name: Shutdown simulator
         if: always()
         run: |

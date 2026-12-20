@@ -8,13 +8,17 @@
 # Assumes the testnode app is already installed + primed (prepare-android-test.sh
 # ran, so filesDir exists). Run inside the emulator-runner script block.
 #
-# Usage: run-android-addon.sh <crcnative.node>
+# Usage: run-android-addon.sh <addon.node> [test.js] [staged-name]
+#   test.js defaults to crc-native/test-napi-addon.js; staged-name (the addon's
+#   file name in filesDir) to crcnative.node, the name NODE_MOBILE_ADDON points at.
 set -uo pipefail
 
 ADDON="$1"
 PKG=nodejsmobile.test.testnode
 FILES="/data/data/$PKG/files"
-HERE="$(cd "$(dirname "$0")/crc-native" && pwd)"
+TEST="${2:-$(cd "$(dirname "$0")/crc-native" && pwd)/test-napi-addon.js}"
+NAME="${3:-crcnative.node}"
+T="$(basename "$TEST")"
 # Use the proxy as installed by prepare-android-test.sh (out/android.release/node),
 # NOT its source path: the proxy computes its test dir as `$(dirname $0)/../../test`,
 # which only resolves from that installed location.
@@ -24,17 +28,17 @@ PROXY="$(cd "$(dirname "$0")/../../.." && pwd)/out/android.release/node"
 
 # Push to a world-readable tmp dir, then run-as (the app uid) copies into the
 # private files dir — adb can't write there directly.
-adb $TARGET push "$ADDON" /data/local/tmp/crcnative.node
-adb $TARGET push "$HERE/test-napi-addon.js" /data/local/tmp/test-napi-addon.js
-adb $TARGET shell 'chmod 644 /data/local/tmp/crcnative.node /data/local/tmp/test-napi-addon.js'
-adb $TARGET shell "run-as $PKG sh -c 'cp /data/local/tmp/crcnative.node files/crcnative.node && cp /data/local/tmp/test-napi-addon.js files/test-napi-addon.js'"
+adb $TARGET push "$ADDON" "/data/local/tmp/$NAME"
+adb $TARGET push "$TEST" "/data/local/tmp/$T"
+adb $TARGET shell "chmod 644 /data/local/tmp/$NAME /data/local/tmp/$T"
+adb $TARGET shell "run-as $PKG sh -c 'cp /data/local/tmp/$NAME files/$NAME && cp /data/local/tmp/$T files/$T'"
 echo "staged addon + test into $FILES:"
-adb $TARGET shell "run-as $PKG sh -c 'ls -l files/crcnative.node files/test-napi-addon.js'" || true
+adb $TARGET shell "run-as $PKG sh -c 'ls -l files/$NAME files/$T'" || true
 
 # Run via the proxy with the on-device absolute script path (no ./test/ or
 # substitutedir substring, so MainActivity's rewriter leaves it untouched).
 # The proxy's exit code is the verdict (0 = PASS).
-"$PROXY" "$FILES/test-napi-addon.js"
+"$PROXY" "$FILES/$T"
 rc=$?
-[ "$rc" = 0 ] && echo "Android NAPI-addon: PASS" || echo "::error::Android NAPI-addon failed (rc=$rc)"
+[ "$rc" = 0 ] && echo "Android addon $T: PASS" || echo "::error::Android addon $T failed (rc=$rc)"
 exit $rc

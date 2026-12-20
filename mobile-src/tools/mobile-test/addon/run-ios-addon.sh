@@ -9,20 +9,24 @@
 # launched but wrote nothing); a 'FAIL' verdict (the addon ran and an assertion
 # failed) is a real failure and is never retried. Mirrors run-ios-smoke.sh.
 #
-# Usage: run-ios-addon.sh <testnode.app> <simulator-udid> <crcnative.node>
+# Usage: run-ios-addon.sh <testnode.app> <simulator-udid> <addon.node> [test.js] [staged-name]
+#   test.js defaults to crc-native/test-napi-addon.js; staged-name (the addon's
+#   file name in Documents) to crcnative.node, the name NODE_MOBILE_ADDON points at.
 set -uo pipefail
 
 APP="$1"; UDID="$2"; ADDON="$3"
 BUNDLE_ID=nodejsmobile.test
-HERE="$(cd "$(dirname "$0")/crc-native" && pwd)"
+TEST="${4:-$(cd "$(dirname "$0")/crc-native" && pwd)/test-napi-addon.js}"
+NAME="${5:-crcnative.node}"
+T="$(basename "$TEST")"
 MAX_ATTEMPTS="${ADDON_MAX_ATTEMPTS:-3}"
 POLL_SECONDS="${ADDON_POLL_SECONDS:-60}"
 
 xcrun simctl install "$UDID" "$APP"
 DOCS="$(xcrun simctl get_app_container "$UDID" "$BUNDLE_ID" data)/Documents"
 mkdir -p "$DOCS"
-cp "$ADDON" "$DOCS/crcnative.node"
-cp "$HERE/test-napi-addon.js" "$DOCS/test-napi-addon.js"
+cp "$ADDON" "$DOCS/$NAME"
+cp "$TEST" "$DOCS/$T"
 
 # Launch once; echo app output to stderr, print the verdict (PASS|FAIL|"") to stdout.
 run_once() {
@@ -34,7 +38,7 @@ run_once() {
   # On-device script path passed as a plain arg (no --substitute-dir, no ./test/
   # substring, so main.m's rewriter leaves it untouched).
   xcrun simctl launch --console --terminate-running-process "$UDID" "$BUNDLE_ID" \
-    --run-token "$token" "$DOCS/test-napi-addon.js" >| "$log" 2>&1 &
+    --run-token "$token" "$DOCS/$T" >| "$log" 2>&1 &
   lp=$!
   for ((i=0; i<POLL_SECONDS; i++)); do
     if [ -f "$result" ]; then
@@ -53,21 +57,21 @@ run_once() {
 
 attempt=1
 while :; do
-  echo "iOS NAPI-addon attempt ${attempt}/${MAX_ATTEMPTS}..."
+  echo "iOS addon $T attempt ${attempt}/${MAX_ATTEMPTS}..."
   verdict="$(run_once)"
   case "$verdict" in
     PASS)
-      echo "iOS NAPI-addon: PASS (attempt ${attempt})"
+      echo "iOS addon $T: PASS (attempt ${attempt})"
       exit 0
       ;;
     FAIL)
-      echo "::error::iOS NAPI-addon verdict 'FAIL' (addon ran, assertion failed) — not retrying"
+      echo "::error::iOS addon $T verdict 'FAIL' (addon ran, assertion failed) — not retrying"
       exit 1
       ;;
     *)
-      echo "::warning::iOS NAPI-addon verdict '<none>' on attempt ${attempt} (simulator-flake signature)"
+      echo "::warning::iOS addon $T verdict '<none>' on attempt ${attempt} (simulator-flake signature)"
       if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
-        echo "::error::iOS NAPI-addon verdict '<none>' after ${MAX_ATTEMPTS} attempts (expected PASS)"
+        echo "::error::iOS addon $T verdict '<none>' after ${MAX_ATTEMPTS} attempts (expected PASS)"
         exit 1
       fi
       xcrun simctl shutdown "$UDID" 2>/dev/null || true

@@ -14,4 +14,4 @@
 # run prepare.sh (or regenerate-patches.py, which prints the hash) and
 # update the value below in the same commit. If you forget, CI fails and
 # prints the hash it got.
-b249b6d2d5b2268de3b6d9b4dd56a972dfc9c1cb
+11052391312bb7ffa9fe0cf4636c88e201c4c6da
