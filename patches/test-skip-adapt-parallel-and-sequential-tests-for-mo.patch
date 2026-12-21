@@ -16,7 +16,7 @@ series itself.
 Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
 Co-authored-by: Andre Staltz <andre@staltz.com>
 ---
- test/parallel/parallel.status                 | 1491 +++++++++++++++++
+ test/parallel/parallel.status                 | 1495 +++++++++++++++++
  test/parallel/test-crypto-x509.js             |    3 +-
  test/parallel/test-dgram-bind-fd.js           |    2 +-
  test/parallel/test-dgram-membership.js        |   10 +-
@@ -53,16 +53,16 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  test/parallel/test-signal-handler.js          |   12 +-
  test/parallel/test-sqlite-backup.mjs          |    7 +-
  .../test-watch-mode-files_watcher.mjs         |    3 +
- test/sequential/sequential.status             |  129 ++
+ test/sequential/sequential.status             |  131 ++
  test/sequential/test-async-wrap-getasyncid.js |   15 +-
  test/sequential/test-fs-watch.js              |    4 +
- 40 files changed, 1818 insertions(+), 51 deletions(-)
+ 40 files changed, 1824 insertions(+), 51 deletions(-)
 
 diff --git a/test/parallel/parallel.status b/test/parallel/parallel.status
-index 38581a1e40..b66df40ffa 100644
+index 38581a1e40..db8f1cfcb0 100644
 --- a/test/parallel/parallel.status
 +++ b/test/parallel/parallel.status
-@@ -151,6 +151,1497 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
+@@ -151,6 +151,1501 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
  test-tls-set-default-ca-certificates-reset-fetch: SKIP
  test-inspector-invalid-protocol: SKIP
  
@@ -101,22 +101,26 @@ index 38581a1e40..b66df40ffa 100644
 +test-debug-usage: SKIP
 +test-debugger-address: SKIP
 +test-debugger-auto-resume: SKIP
++test-debugger-backtrace: SKIP
 +test-debugger-break: SKIP
 +test-debugger-breakpoint-exists: SKIP
 +test-debugger-clear-breakpoints: SKIP
 +test-debugger-exceptions: SKIP
++test-debugger-exec: SKIP
 +test-debugger-exec-scope: SKIP
 +test-debugger-extract-function-name: SKIP
 +test-debugger-heap-profiler: SKIP
 +test-debugger-help: SKIP
 +test-debugger-invalid-json: SKIP
 +test-debugger-list: SKIP
++test-debugger-low-level: SKIP
 +test-debugger-no-inspect-brk: SKIP
 +test-debugger-object-type-remote-object: SKIP
 +test-debugger-profile: SKIP
 +test-debugger-profile-command: SKIP
 +test-debugger-random-port: SKIP
 +test-debugger-random-port-with-inspect-port: SKIP
++test-debugger-restart-message: SKIP
 +test-debugger-run-after-quit-restart: SKIP
 +test-debugger-sb-before-load: SKIP
 +test-debugger-scripts: SKIP
@@ -2290,10 +2294,10 @@ index 10e078286e..9c4ec8787d 100644
 +  */
  });
 diff --git a/test/sequential/sequential.status b/test/sequential/sequential.status
-index f155b67473..cdf404aad1 100644
+index f155b67473..76278396cf 100644
 --- a/test/sequential/sequential.status
 +++ b/test/sequential/sequential.status
-@@ -33,6 +33,135 @@ test-perf-hooks: SKIP
+@@ -33,6 +33,137 @@ test-perf-hooks: SKIP
  # https://github.com/nodejs/node/issues/39683
  test-tls-psk-client: PASS, FLAKY
  
@@ -2349,6 +2353,8 @@ index f155b67473..cdf404aad1 100644
 +#
 +test-get-heapsnapshot-options: SKIP
 +test-heapdump-flag-custom-dir: SKIP
++test-watch-mode: SKIP
++test-watch-mode-inspect: SKIP
 +test-watch-mode-restart-esm-loading-error: SKIP
 +test-watch-mode-watch-flags: SKIP
 +test-watch-mode-worker: SKIP
