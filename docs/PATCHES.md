@@ -91,6 +91,7 @@ device legs.
 | crypto trust | `TARGET_OS_OSX` fences around macOS-only trust-settings API; iOS evaluates candidates via `SecTrustEvaluateWithError` | an iOS build doesn't link the macOS API. Gate: `test-mobile-system-ca` |
 | libuv | Android `copy_file_range` guard, iOS cpu-frequency guard, uv.gyp host sources | desktop assumptions in libuv that break on mobile kernels/SDKs |
 | v8 trap handler | `V8_TRAP_HANDLER_SUPPORTED false`; deletes upstream's `android-patches/` file | V8's own comment: enabling under Android signal handling needs security review; useless under jitless iOS. Upstream's configure-time `patch -f` mechanism mutates the tree mid-build and never ran for iOS — baked in instead |
+| v8 LSE atomics | `CpuFeaturesFromCompiler()` leaves LSE out of iOS builds | V8 bakes the build host compiler's CPU features into the snapshot's builtins; an Apple Silicon host has LSE, A10/A10X do not, and `Atomics.*` dies of SIGILL there |
 | c-ares | darwin config: `HAVE_SYS_RANDOM_H` guarded to macOS | the iOS SDK has no `<sys/random.h>`; c-ares falls back to `arc4random_buf` |
 | deps gyp | zlib / openssl-no-asm conditionals | deps gypfiles that don't know the mobile OSes |
 | test harness | `common.isAndroid/isIOS`, test.py arch→system mapping, device `.status` sections | lets upstream's own runner drive a phone and skip whole unsupported categories |
