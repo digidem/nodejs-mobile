@@ -23,8 +23,14 @@ unlink "$NODEJS_BASE_DIR/test/fixtures/wasi/subdir/loop2"
 unlink "$NODEJS_BASE_DIR/test/fixtures/wasi/subdir/outside.txt"
 set -e
 
-# Build the Android test app
-( cd "$TEST_APP_BASE_DIR" && ./gradlew assembleDebug )
+# Build the Android test app. Retried because Maven Central rate-limits shared
+# CI addresses (HTTP 429); a retry keeps what was already downloaded.
+for attempt in 1 2 3; do
+  ( cd "$TEST_APP_BASE_DIR" && ./gradlew assembleDebug ) && break
+  [ "$attempt" -lt 3 ] || exit 1
+  echo "gradlew failed (attempt $attempt of 3), retrying in $((attempt * 60))s"
+  sleep $((attempt * 60))
+done
 
 # Copy the Android proxy to the target directory.
 cp "$SCRIPT_BASE_DIR/node-android-proxy.sh" "$TEST_PROXY_TARGETDIR/node"
