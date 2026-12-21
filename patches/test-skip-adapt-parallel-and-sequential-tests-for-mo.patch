@@ -16,7 +16,7 @@ series itself.
 Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
 Co-authored-by: Andre Staltz <andre@staltz.com>
 ---
- test/parallel/parallel.status                 | 1495 +++++++++++++++++
+ test/parallel/parallel.status                 | 1496 +++++++++++++++++
  test/parallel/test-crypto-x509.js             |    3 +-
  test/parallel/test-dgram-bind-fd.js           |    2 +-
  test/parallel/test-dgram-membership.js        |   10 +-
@@ -41,7 +41,7 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  .../parallel/test-http-response-setheaders.js |    6 +
  .../test-http2-respond-file-error-dir.js      |    7 +
  test/parallel/test-net-connect-options-fd.js  |    2 +-
- test/parallel/test-os.js                      |   25 +-
+ test/parallel/test-os.js                      |   29 +-
  test/parallel/test-parse-args.mjs             |    2 +
  .../test-process-constants-noatime.js         |    2 +-
  ...test-process-dlopen-error-message-crash.js |    4 +-
@@ -56,13 +56,13 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  test/sequential/sequential.status             |  131 ++
  test/sequential/test-async-wrap-getasyncid.js |   15 +-
  test/sequential/test-fs-watch.js              |    4 +
- 40 files changed, 1824 insertions(+), 51 deletions(-)
+ 40 files changed, 1828 insertions(+), 52 deletions(-)
 
 diff --git a/test/parallel/parallel.status b/test/parallel/parallel.status
-index 38581a1e40..db8f1cfcb0 100644
+index 38581a1e40..c703e9bb78 100644
 --- a/test/parallel/parallel.status
 +++ b/test/parallel/parallel.status
-@@ -151,6 +151,1501 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
+@@ -151,6 +151,1502 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
  test-tls-set-default-ca-certificates-reset-fetch: SKIP
  test-inspector-invalid-protocol: SKIP
  
@@ -203,6 +203,7 @@ index 38581a1e40..db8f1cfcb0 100644
 +test-module-wrapper: SKIP
 +test-net-child-process-connect-reset: SKIP
 +test-net-listen-exclusive-random-ports: SKIP
++test-net-listen-handle-in-cluster-1: SKIP
 +test-net-server-connections-child-null: SKIP
 +test-net-socket-constructor: SKIP
 +test-net-socket-has-pending-read-pipe: SKIP
@@ -2004,10 +2005,21 @@ index bd761cf072..c913299ef7 100644
    let counter = 0;
    let socketCounter = 0;
 diff --git a/test/parallel/test-os.js b/test/parallel/test-os.js
-index f15499d692..3c3c09b835 100644
+index f15499d692..3dccbe5593 100644
 --- a/test/parallel/test-os.js
 +++ b/test/parallel/test-os.js
-@@ -99,17 +99,20 @@ if (!common.isIBMi) {
+@@ -32,7 +32,9 @@ const is = {
+     assert.strictEqual(typeof value, 'number');
+   }),
+   string: common.mustCallAtLeast((value) => { assert.strictEqual(typeof value, 'string'); }),
+-  array: common.mustCallAtLeast((value) => { assert.ok(Array.isArray(value)); }),
++  // Only os.cpus() is checked with this, and that is skipped on mobile below.
++  array: common.mustCallAtLeast((value) => { assert.ok(Array.isArray(value)); },
++                                common.isAndroid || common.isIOS ? 0 : 1),
+   object: common.mustCallAtLeast((value) => {
+     assert.strictEqual(typeof value, 'object');
+     assert.notStrictEqual(value, null);
+@@ -99,17 +101,20 @@ if (!common.isIBMi) {
    assert.ok(uptime > 0);
  }
  

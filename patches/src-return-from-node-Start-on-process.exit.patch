@@ -17,7 +17,7 @@ test-mobile-process-exit-teardown, test-mobile-uncaught-exception-exit
  1 file changed, 18 insertions(+)
 
 diff --git a/src/node_main_instance.cc b/src/node_main_instance.cc
-index 6f674df3ed..610a43b688 100644
+index bc07d6aaf4..c347ad6749 100644
 --- a/src/node_main_instance.cc
 +++ b/src/node_main_instance.cc
 @@ -1,5 +1,6 @@
