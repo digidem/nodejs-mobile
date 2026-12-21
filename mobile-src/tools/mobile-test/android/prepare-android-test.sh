@@ -23,11 +23,13 @@ unlink "$NODEJS_BASE_DIR/test/fixtures/wasi/subdir/loop2"
 unlink "$NODEJS_BASE_DIR/test/fixtures/wasi/subdir/outside.txt"
 set -e
 
-# Build the Android test app. Retried because Maven Central rate-limits shared
-# CI addresses (HTTP 429); a retry keeps what was already downloaded.
+# Build the Android test app. A failed download is retried, because Maven
+# Central rate-limits shared CI addresses (HTTP 429); a retry keeps what was
+# already downloaded. Any other failure fails at once.
+GRADLE_LOG="$(mktemp)"
 for attempt in 1 2 3; do
-  ( cd "$TEST_APP_BASE_DIR" && ./gradlew assembleDebug ) && break
-  [ "$attempt" -lt 3 ] || exit 1
+  ( cd "$TEST_APP_BASE_DIR" && ./gradlew assembleDebug 2>&1 | tee "$GRADLE_LOG"; exit "${PIPESTATUS[0]}" ) && break
+  [ "$attempt" -lt 3 ] && grep -q 'Could not GET' "$GRADLE_LOG" || exit 1
   echo "gradlew failed (attempt $attempt of 3), retrying in $((attempt * 60))s"
   sleep $((attempt * 60))
 done
