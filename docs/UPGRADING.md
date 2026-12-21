@@ -152,10 +152,6 @@ most need nothing. Read each suspect against these causes:
   runner. Grep for `process.execPath`, `spawnPromisified` and `isolation`
   too, and read the test titles — `'…forwarded from child processes'` is the
   giveaway that greps miss.
-- **Runs under `--permission` with no `--allow-fs-write`** at exit — read the
-  `// Flags:` header, and watch for a test that starts with the permission
-  and calls `process.permission.drop('fs.write')` (or `'fs'`) partway
-  through. The verdict write is denied either way. Skip.
 - **V8 flags iOS doesn't have** — iOS builds V8 in lite mode, which compiles
   out WebAssembly, so a `// Flags: --experimental-wasm-*` header fails with
   `bad option` before the test runs. Skip on iOS only.
@@ -207,8 +203,7 @@ that need thought:
   covers them, and the chain that proves it; new or removed workflows and
   `files.map` lines; new build targets.
 - **Test changes**, in three groups:
-  - *Clear-cut skips* — spawns a child node, permission sandbox, iOS
-    lite-mode flags.
+  - *Clear-cut skips* — spawns a child node, iOS lite-mode flags.
   - *Judgement calls* — external binaries, platform errno differences, an
     anchored guard chosen over a skip (or the reverse).
   - *Failures that may indicate a mobile issue* — anything the suite

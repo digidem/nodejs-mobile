@@ -392,14 +392,6 @@ affected tests are skipped for iOS with that reason recorded.
 **For embedders:** don't rely on `filename` from a non-recursive `fs.watch` on
 iOS, and don't use the `ignore` option there.
 
-### Tests under `--permission`
-
-About thirty `--permission` tests are skipped in `parallel.status` because the
-harness used to write the verdict for `process.exit()` from a JS
-`process.on('exit')` hook, and the permission model denied that write. The verdict
-is now written natively after `node_start()` returns, outside the permission
-model, so these skips are candidates to lift once a device run confirms them.
-
 ### The NAPI addon gate
 
 After the curated subset, each device workflow builds the **crc-native** N-API

@@ -16,7 +16,7 @@ series itself.
 Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
 Co-authored-by: Andre Staltz <andre@staltz.com>
 ---
- test/parallel/parallel.status                 | 1496 +++++++++++++++++
+ test/parallel/parallel.status                 | 1474 +++++++++++++++++
  test/parallel/test-crypto-x509.js             |    3 +-
  test/parallel/test-dgram-bind-fd.js           |    2 +-
  test/parallel/test-dgram-membership.js        |   10 +-
@@ -56,13 +56,13 @@ Co-authored-by: Andre Staltz <andre@staltz.com>
  test/sequential/sequential.status             |  131 ++
  test/sequential/test-async-wrap-getasyncid.js |   15 +-
  test/sequential/test-fs-watch.js              |    4 +
- 40 files changed, 1828 insertions(+), 52 deletions(-)
+ 40 files changed, 1806 insertions(+), 52 deletions(-)
 
 diff --git a/test/parallel/parallel.status b/test/parallel/parallel.status
-index 38581a1e40..c703e9bb78 100644
+index 38581a1e40..6b75dd2783 100644
 --- a/test/parallel/parallel.status
 +++ b/test/parallel/parallel.status
-@@ -151,6 +151,1502 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
+@@ -151,6 +151,1480 @@ test-tls-set-default-ca-certificates-append-fetch: SKIP
  test-tls-set-default-ca-certificates-reset-fetch: SKIP
  test-inspector-invalid-protocol: SKIP
  
@@ -655,27 +655,18 @@ index 38581a1e40..c703e9bb78 100644
 +test-webstorage: SKIP
 +test-worker-node-options: SKIP
 +#
-+# Tests run under --permission without --allow-fs-write. The harness writes its
-+# PASS/FAIL verdict to a file from a process.on('exit') hook, and the permission
-+# model -- correctly -- denies that write, so the verdict never lands and the run
-+# scores FAIL whatever the test did. Nothing the harness can fix from inside the
-+# sandbox it is being denied by. See docs/TESTING.md, "How a test PASSes".
++# Tests under --permission that spawn a child node process, which cannot start on
++# Android (execPath is app_process64), plus two that skip themselves:
++# test-permission-drop-addons (addon not built) and
++# test-permission-fs-windows-path.
 +#
 +test-permission-allow-child-process-cli: SKIP
 +test-permission-child-process-inherit-flags: SKIP
 +test-permission-child-process-inherit-flags-substring: SKIP
 +test-permission-config-file: SKIP
-+test-permission-diagnostics-channel: SKIP
 +test-permission-drop-addons: SKIP
 +test-permission-drop-child-process: SKIP
-+test-permission-drop-diagnostics-channel: SKIP
-+test-permission-drop-errors: SKIP
-+test-permission-drop-fs-all: SKIP
-+test-permission-drop-fs-scope: SKIP
-+test-permission-drop-fs-write: SKIP
-+test-permission-drop-worker: SKIP
 +test-permission-fs-absolute-path: SKIP
-+test-permission-fs-filehandle-sync: SKIP
 +test-permission-fs-read: SKIP
 +test-permission-fs-read-entrypoint: SKIP
 +test-permission-fs-relative-path: SKIP
@@ -689,8 +680,6 @@ index 38581a1e40..c703e9bb78 100644
 +test-permission-fs-write-report: SKIP
 +test-permission-inspector: SKIP
 +test-permission-inspector-brk: SKIP
-+test-permission-linked-binding: SKIP
-+test-permission-linked-binding-drop: SKIP
 +test-permission-processbinding: SKIP
 +test-permission-sqlite-load-extension: SKIP
 +test-permission-warning-flags: SKIP
@@ -888,9 +877,6 @@ index 38581a1e40..c703e9bb78 100644
 +test-os-userinfo-handles-getter-errors: SKIP
 +test-package-map-cli: SKIP
 +test-pending-deprecation: SKIP
-+test-permission-audit-fs-does-not-deny: SKIP
-+test-permission-drop-fs-granted-path: SKIP
-+test-permission-drop-fs-specific-path: SKIP
 +test-permission-openssl-store: SKIP
 +test-pipe-head: SKIP
 +test-pipe-unref: SKIP
@@ -1241,27 +1227,43 @@ index 38581a1e40..c703e9bb78 100644
 +test-snapshot-child-process-sync: SKIP
 +test-util-convert-signal-to-exit-code: SKIP
 +#
-+# Tests run under --permission without --allow-fs-write. The harness writes its
-+# PASS/FAIL verdict to a file from a process.on('exit') hook, and the permission
-+# model -- correctly -- denies that write, so the verdict never lands and the run
-+# scores FAIL whatever the test did. Nothing the harness can fix from inside the
-+# sandbox it is being denied by. See docs/TESTING.md, "How a test PASSes".
++# Tests under --permission that spawn a child node process. iOS does not allow
++# that; most pass on the simulator, whose apps are macOS processes, but a device
++# cannot run them. Plus two that skip themselves: test-permission-drop-addons
++# (addon not built) and test-permission-fs-windows-path.
 +#
++test-compile-cache-api-permission: SKIP
 +test-permission-allow-child-process-cli: SKIP
-+test-permission-diagnostics-channel: SKIP
++test-permission-allow-inspector: SKIP
++test-permission-audit-fs-does-not-deny: SKIP
++test-permission-child-process-cli: SKIP
++test-permission-child-process-inherit-flags-substring: SKIP
++test-permission-child-process-inherit-flags: SKIP
++test-permission-config-file: SKIP
 +test-permission-drop-addons: SKIP
 +test-permission-drop-child-process: SKIP
-+test-permission-drop-diagnostics-channel: SKIP
-+test-permission-drop-errors: SKIP
-+test-permission-drop-fs-all: SKIP
-+test-permission-drop-fs-scope: SKIP
-+test-permission-drop-fs-write: SKIP
-+test-permission-drop-worker: SKIP
-+test-permission-fs-filehandle-sync: SKIP
-+test-permission-fs-write: SKIP
++test-permission-drop-fs-granted-path: SKIP
++test-permission-drop-fs-specific-path: SKIP
++test-permission-fs-absolute-path: SKIP
++test-permission-fs-read-entrypoint: SKIP
++test-permission-fs-read: SKIP
++test-permission-fs-relative-path: SKIP
++test-permission-fs-repeat-path: SKIP
++test-permission-fs-require: SKIP
++test-permission-fs-symlink-relative: SKIP
++test-permission-fs-symlink-target-write: SKIP
++test-permission-fs-symlink: SKIP
++test-permission-fs-traversal-path: SKIP
++test-permission-fs-wildcard: SKIP
 +test-permission-fs-windows-path: SKIP
-+test-permission-linked-binding: SKIP
-+test-permission-linked-binding-drop: SKIP
++test-permission-fs-write-trace-events: SKIP
++test-permission-fs-write: SKIP
++test-permission-inspector-brk: SKIP
++test-permission-inspector: SKIP
++test-permission-processbinding: SKIP
++test-permission-sqlite-load-extension: SKIP
++test-permission-warning-flags: SKIP
++test-process-execve-permission-fail: SKIP
 +#
 +# fs.watch's `ignore` option. libuv compiles FSEvents out entirely on iOS --
 +# "iOS (currently) doesn't provide the FSEvents-API (nor CoreServices)",
@@ -1296,14 +1298,7 @@ index 38581a1e40..c703e9bb78 100644
 +test-compile-cache-success: SKIP
 +test-dotenv-edge-cases: SKIP
 +test-dotenv-node-options: SKIP
-+test-permission-child-process-inherit-flags: SKIP
-+test-permission-child-process-inherit-flags-substring: SKIP
-+test-permission-fs-repeat-path: SKIP
-+test-permission-fs-wildcard: SKIP
 +test-permission-fs-write-report: SKIP
-+test-permission-fs-write-trace-events: SKIP
-+test-permission-sqlite-load-extension: SKIP
-+test-permission-warning-flags: SKIP
 +test-process-finalization: SKIP
 +test-runner-cli-concurrency: SKIP
 +test-runner-complex-dependencies: SKIP
@@ -1377,7 +1372,6 @@ index 38581a1e40..c703e9bb78 100644
 +test-buffer-constructor-node-modules: SKIP
 +test-compile-cache-api-env: SKIP
 +test-compile-cache-api-flush: SKIP
-+test-compile-cache-api-permission: SKIP
 +test-compile-cache-api-portable: SKIP
 +test-compile-cache-api-success: SKIP
 +test-compile-cache-api-tmpdir: SKIP
@@ -1459,24 +1453,8 @@ index 38581a1e40..c703e9bb78 100644
 +test-parse-args: SKIP
 +test-path-resolve: SKIP
 +test-performance-nodetiming-uvmetricsinfo: SKIP
-+test-permission-allow-inspector: SKIP
-+test-permission-child-process-cli: SKIP
-+test-permission-config-file: SKIP
-+test-permission-fs-absolute-path: SKIP
-+test-permission-fs-read: SKIP
-+test-permission-fs-read-entrypoint: SKIP
-+test-permission-fs-relative-path: SKIP
-+test-permission-fs-require: SKIP
-+test-permission-fs-symlink: SKIP
-+test-permission-fs-symlink-relative: SKIP
-+test-permission-fs-symlink-target-write: SKIP
-+test-permission-fs-traversal-path: SKIP
-+test-permission-inspector: SKIP
-+test-permission-inspector-brk: SKIP
-+test-permission-processbinding: SKIP
 +test-process-execve-abort: SKIP
 +test-process-execve-no-args: SKIP
-+test-process-execve-permission-fail: SKIP
 +test-process-execve-validation: SKIP
 +test-process-execve-worker-threads: SKIP
 +test-process-warnings: SKIP
