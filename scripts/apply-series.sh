@@ -145,5 +145,5 @@ else
   echo "MISMATCH: reconstructed ${GOT} != expected ${WANT}" >&2
   echo "If the difference is intentional (you changed patches/ or mobile-src/)," >&2
   echo "update expected-tree.txt to ${GOT}." >&2
-  [ "${STRICT_VERIFY:-0}" = "1" ] && exit 1
+  if [ "${STRICT_VERIFY:-0}" = "1" ]; then exit 1; fi
 fi
