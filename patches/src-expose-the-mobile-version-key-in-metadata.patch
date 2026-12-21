@@ -15,7 +15,7 @@ Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
  2 files changed, 14 insertions(+)
 
 diff --git a/src/node_metadata.cc b/src/node_metadata.cc
-index 1458bf48d6..8da97400ae 100644
+index e63e7810bf..317677862f 100644
 --- a/src/node_metadata.cc
 +++ b/src/node_metadata.cc
 @@ -48,6 +48,10 @@

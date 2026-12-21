@@ -19,10 +19,10 @@ Co-authored-by: Jaime Bernardo <jaime@janeasystems.com>
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/src/node_env_var.cc b/src/node_env_var.cc
-index 5550a4bee3..761fc10b23 100644
+index dcf9a04a6f..8c78622c87 100644
 --- a/src/node_env_var.cc
 +++ b/src/node_env_var.cc
-@@ -235,7 +235,9 @@ std::shared_ptr<KVStore> KVStore::Clone(Isolate* isolate) const {
+@@ -295,7 +295,9 @@ std::shared_ptr<KVStore> KVStore::Clone(Isolate* isolate) const {
      }
      CHECK(key->IsString());
      if (!Get(isolate, key.As<String>()).ToLocal(&value)) {
