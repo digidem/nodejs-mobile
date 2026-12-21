@@ -54,7 +54,10 @@ def patch_header(path):
         line = line.rstrip('\n')
         if not past_headers:
             if line.startswith('From:'):
-                author = line[5:].strip(); in_subject = False
+                # format-patch quotes names like "x[bot]"; --author wants them bare
+                author = line[5:].strip().replace('"', ''); in_subject = False
+            elif line.startswith(' ') and author and '<' not in author:
+                author += line  # long From: folded onto a second line
             elif line.startswith('Date:'):
                 date = line[5:].strip(); in_subject = False
             elif line.startswith('Subject:'):
