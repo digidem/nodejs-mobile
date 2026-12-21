@@ -6,6 +6,7 @@
 </tr>
 <tr>
 <td>
+<a href="#24.24.0-0">24.24.0-0</a><br/>
 <a href="#24.20.0-0">24.20.0-0</a><br/>
 <a href="#24.19.0-2">24.19.0-2</a><br/>
 <a href="#24.19.0-1">24.19.0-1</a><br/>
@@ -38,8 +39,16 @@
 </tr>
 </table>
 
+<a id="24.24.0-0"></a>
+## 2026-12-21, Version 24.24.0-0 (Current)
+
+### Notable Changes
+
+- **Engine: Node.js 24.20.0 → 24.24.0** (V8 13.6). Includes the 24.22.1, 24.22.3 and 24.24.0 security releases.
+- **Fix (iOS):** the framework no longer crashes with SIGILL on A10 and A10X devices (iPad 6th and 7th generation, iPad Pro 2nd generation, iPhone 7). V8's `Atomics` builtins were generated with ARMv8.1 LSE instructions those chips lack, see https://github.com/digidem/nodejs-mobile/issues/17. Thanks to @imsai-sh.
+
 <a id="24.20.0-0"></a>
-## 2026-09-02, Version 24.20.0-0 (Current)
+## 2026-09-02, Version 24.20.0-0
 
 ### Notable Changes
 
