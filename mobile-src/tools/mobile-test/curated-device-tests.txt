@@ -105,7 +105,9 @@ parallel/test-https-unix-socket-self-signed
 parallel/test-mobile-credentials
 parallel/test-mobile-fetch
 parallel/test-mobile-node-path
+parallel/test-mobile-process-exit-teardown
 parallel/test-mobile-system-ca
+parallel/test-mobile-uncaught-exception-exit
 parallel/test-mobile-unix-socket
 parallel/test-mobile-worker-env-clone
 parallel/test-module-builtin

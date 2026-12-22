@@ -142,6 +142,9 @@ jobs:
           ./tools/mobile-test/addon/build-android-addon.sh \
             "$NDK" "$TARGET_ARCH" "$PWD/out_android/${TARGET_ARCH}" \
             "$PWD/nm-android/include/node" "$PWD/crcnative.node"
+          ./tools/mobile-test/addon/build-android-addon.sh \
+            "$NDK" "$TARGET_ARCH" "$PWD/out_android/${TARGET_ARCH}" \
+            "$PWD/nm-android/include/node" "$PWD/teardownnative.node" teardown-native
 
       # Boot the emulator, build + install + prime the testnode app, then run the
       # curated subset through the proxy. Everything runs in one emulator-runner
@@ -183,6 +186,10 @@ jobs:
 
             # Native-addon gate: stage the prebuilt addon into the (primed) app and run it.
             ./tools/mobile-test/addon/run-android-addon.sh "$PWD/crcnative.node"
+
+            # Exit-teardown gate: process.exit() with addon clean-up hooks, a UDP handle, threadpool work and a native thread live, then check the hooks ran.
+            ./tools/mobile-test/addon/run-android-addon.sh "$PWD/teardownnative.node" "$PWD/tools/mobile-test/addon/teardown-native/test-addon-teardown.js" teardownnative.node
+            ./tools/mobile-test/addon/run-android-addon.sh "$PWD/teardownnative.node" "$PWD/tools/mobile-test/addon/teardown-native/test-addon-teardown-check.js" teardownnative.node
 
       # One writer: a run on the default branch that downloaded everything
       # itself. Pull requests only read, and the full suite restores this key.

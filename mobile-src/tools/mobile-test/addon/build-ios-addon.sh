@@ -5,13 +5,15 @@
 # and the napi_* references get a two-level binding to it — NOT a bare
 # `-undefined dynamic_lookup` flat search, which is the fragile path.
 #
-# Usage: build-ios-addon.sh <xcframework-dir> <slice> <include-dir> <out.node>
+# Usage: build-ios-addon.sh <xcframework-dir> <slice> <include-dir> <out.node> [addon-dir]
 #   <slice>       e.g. ios-arm64-simulator | ios-arm64
 #   <include-dir> dir containing node_api.h (artifact include/node, or src/)
+#   [addon-dir]   addon source dir next to this script (default crc-native)
 set -euo pipefail
 
 XCF="$1"; SLICE="$2"; INC="$3"; OUT="$4"
-HERE="$(cd "$(dirname "$0")/crc-native" && pwd)"
+ADDON_DIR="${5:-crc-native}"
+HERE="$(cd "$(dirname "$0")/$ADDON_DIR" && pwd)"
 
 case "$SLICE" in
   *simulator) SDK=iphonesimulator ;;
@@ -19,9 +21,9 @@ case "$SLICE" in
 esac
 
 xcrun -sdk "$SDK" clang -arch arm64 -dynamiclib -fPIC \
-  -DNODE_GYP_MODULE_NAME=crc_native \
+  -DNODE_GYP_MODULE_NAME="${ADDON_DIR//-/_}" \
   -I "$HERE" -I "$INC" \
-  "$HERE/binding.c" "$HERE/crc32.c" \
+  "$HERE"/*.c \
   -F "$XCF/$SLICE" -framework NodeMobile \
   -Wl,-rpath,@executable_path/Frameworks \
   -o "$OUT"

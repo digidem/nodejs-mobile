@@ -5,14 +5,16 @@
 # with the same 16 KB max-page-size as libnode.so so it loads on 16 KB-page
 # hardware (see ANDROID_LDFLAGS in build.yml on the recipe branch).
 #
-# Usage: build-android-addon.sh <ndk_path> <abi> <libnode_dir> <include_dir> <out.node>
+# Usage: build-android-addon.sh <ndk_path> <abi> <libnode_dir> <include_dir> <out.node> [addon_dir]
 #   abi:         x86_64 | arm64-v8a | armeabi-v7a
 #   libnode_dir: directory containing libnode.so for that abi
 #   include_dir: directory containing node_api.h (artifact include/node, or src/)
+#   addon_dir:   addon source dir next to this script (default crc-native)
 set -euo pipefail
 
 NDK="$1"; ABI="$2"; LIBNODE_DIR="$3"; INC="$4"; OUT="$5"
-HERE="$(cd "$(dirname "$0")/crc-native" && pwd)"
+ADDON_DIR="${6:-crc-native}"
+HERE="$(cd "$(dirname "$0")/$ADDON_DIR" && pwd)"
 
 case "$(uname -s)" in
   Darwin) HOST_TAG=darwin-x86_64 ;;
@@ -31,13 +33,13 @@ esac
 # API 24 matches ANDROID_TARGET_SDK_VERSION used to build libnode.so. C, not C++.
 "$BIN/${TRIPLE}24-clang" \
   -shared -fPIC \
-  -DNODE_GYP_MODULE_NAME=crc_native \
+  -DNODE_GYP_MODULE_NAME="${ADDON_DIR//-/_}" \
   -I "$HERE" -I "$INC" \
-  "$HERE/binding.c" "$HERE/crc32.c" \
+  "$HERE"/*.c \
   -o "$OUT" \
   -L "$LIBNODE_DIR" -lnode \
   -Wl,-z,max-page-size=16384
 
 echo "Built addon: $OUT"
 # Sanity: addon exports the N-API registration entry + imports napi_* from libnode.
-"$BIN/llvm-nm" -D "$OUT" 2>/dev/null | grep -iE "napi_register_module_v1|crc_u32_napi" | head || true
+"$BIN/llvm-nm" -D "$OUT" 2>/dev/null | grep -iE "napi_register_module_v1" | head || true

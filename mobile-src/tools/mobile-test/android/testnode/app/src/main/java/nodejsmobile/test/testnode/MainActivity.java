@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
      * A native method that is implemented by the 'native-lib' native library,
      * which is packaged with this application.
      */
-    public native Integer startNodeWithArguments(String[] arguments, String nodePath, boolean redirectOutputToLogcat, String runToken);
+    public native int startNodeWithArguments(String[] arguments, String nodePath, boolean redirectOutputToLogcat, String runToken);
 
     private void RunNode(String args, final String runToken) {
         Log.v(TAG, "Args: " + args);
