@@ -404,3 +404,34 @@ the rule passes.
   `release-check` *job*. That job is deliberately skipped off
   push-to-`recipe`, and a job that needs a skipped job is skipped too — the
   whole build matrix would vanish on PRs.
+
+## The Gradle dependency cache
+
+The Android emulator jobs build the test app (`tools/mobile-test/android/testnode`)
+with Gradle, which downloads the Android Gradle plugin and its dependencies.
+Maven Central rate-limits the hosted runners' shared addresses and answers
+HTTP 429, so `android-emulator-tests.yml` and `full-device-suite.yml` keep
+`~/.gradle/caches/modules-2` in the GitHub Actions cache.
+
+The same warning applies as for sccache: Gradle does not check what it finds
+there, and those jars run during the build. A test job ships nothing, but in a
+release run it gates `publish` and shares a run with the artifacts `publish`
+downloads by name, so code running in it is on the publish path. Hence:
+
+- A release run, or a rehearsal, never restores the cache. The jobs ask
+  `release-check`, as the compiling jobs do, and download everything afresh.
+- The BrowserStack job never uses it, on any run: it holds credentials.
+- Only one job saves: the `full` curated emulator job, on a run that is not a
+  pull request and not a release, and only after it downloaded everything
+  itself. Pull request runs can only write to a cache scoped to that pull
+  request, which no run on `recipe` can read.
+
+What remains: anything able to run code in a job on `recipe` can write this
+key, and a later pull request or nightly run would restore it. Those runs
+hold no secrets and publish nothing. Checking the jars against committed
+checksums ([Gradle dependency verification](https://docs.gradle.org/current/userguide/dependency_verification.html))
+would close that too, at the cost of regenerating the checksums whenever the
+Android Gradle plugin moves.
+
+Release runs and the BrowserStack job retry the Gradle build instead, since a
+retry keeps what was already downloaded.

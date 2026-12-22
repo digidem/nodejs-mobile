@@ -24,7 +24,7 @@ unlink "$NODEJS_BASE_DIR/test/fixtures/wasi/subdir/outside.txt"
 set -e
 
 # Build the Android test app
-( cd "$TEST_APP_BASE_DIR" && ./gradlew assembleDebug )
+( cd "$TEST_APP_BASE_DIR" && "$SCRIPT_BASE_DIR/gradlew-retry.sh" assembleDebug )
 
 # Copy the Android proxy to the target directory.
 cp "$SCRIPT_BASE_DIR/node-android-proxy.sh" "$TEST_PROXY_TARGETDIR/node"
