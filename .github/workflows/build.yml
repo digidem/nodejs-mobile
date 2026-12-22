@@ -513,6 +513,11 @@ jobs:
           ./tools/copy_libnode_headers.sh ios
           cp -R out_ios/libnode/include/* artifacts/include
 
+      # Before the upload, so a framework that fails never becomes the artifact
+      # a release publishes. See docs/TESTING.md, "CPU floor".
+      - name: Check device slice against the oldest supported CPU
+        run: ./tools/mobile-test/check-cpu-floor.py artifacts/NodeMobile.xcframework/ios-arm64/NodeMobile.framework/NodeMobile
+
       # overwrite: see the note on combine-android's upload.
       - uses: actions/upload-artifact@v7
         with:
