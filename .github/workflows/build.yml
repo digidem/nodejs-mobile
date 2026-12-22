@@ -130,9 +130,7 @@ jobs:
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
       - name: Install build utils
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib g++-multilib
+        uses: ./.github/actions/install-build-utils
 
       - name: Setup Android NDK
         uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
@@ -514,6 +512,11 @@ jobs:
           cp -R out_ios/NodeMobile.xcframework artifacts/
           ./tools/copy_libnode_headers.sh ios
           cp -R out_ios/libnode/include/* artifacts/include
+
+      # Before the upload, so a framework that fails never becomes the artifact
+      # a release publishes. See docs/TESTING.md, "CPU floor".
+      - name: Check device slice against the oldest supported CPU
+        run: ./tools/mobile-test/check-cpu-floor.py artifacts/NodeMobile.xcframework/ios-arm64/NodeMobile.framework/NodeMobile
 
       # overwrite: see the note on combine-android's upload.
       - uses: actions/upload-artifact@v7

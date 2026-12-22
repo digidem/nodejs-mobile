@@ -63,12 +63,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+      # Before materialize: mobile-src/ only exists on the recipe checkout.
+      - name: Release check
+        id: rel
+        uses: ./.github/actions/release-check
+        with:
+          token: ${{ github.token }}
+
       - uses: ./.github/actions/materialize
 
       - name: Install build utils
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib g++-multilib
+        uses: ./.github/actions/install-build-utils
 
       - name: Setup Android NDK
         uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779 # v1.6.0
@@ -102,6 +107,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      # Maven Central rate-limits the runners' shared addresses (HTTP 429), so
+      # keep the test app's downloaded dependencies between runs. Gradle does
+      # not verify what it finds here, so a release run must not restore it:
+      # docs/BUILDING.md, "The Gradle dependency cache".
+      - name: Restore Gradle dependencies
+        id: gradle-cache
+        if: steps.rel.outputs.cold != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-${{ hashFiles('tools/mobile-test/android/testnode/**/*.gradle', 'tools/mobile-test/android/testnode/gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: Install testnode app NDK
         run: |
@@ -173,3 +190,15 @@ jobs:
             # Exit-teardown gate: process.exit() with addon clean-up hooks, a UDP handle, threadpool work and a native thread live, then check the hooks ran.
             ./tools/mobile-test/addon/run-android-addon.sh "$PWD/teardownnative.node" "$PWD/tools/mobile-test/addon/teardown-native/test-addon-teardown.js" teardownnative.node
             ./tools/mobile-test/addon/run-android-addon.sh "$PWD/teardownnative.node" "$PWD/tools/mobile-test/addon/teardown-native/test-addon-teardown-check.js" teardownnative.node
+
+      # One writer: a run on the default branch that downloaded everything
+      # itself. Pull requests only read, and the full suite restores this key.
+      - name: Save Gradle dependencies
+        if: >-
+          github.event_name != 'pull_request' && matrix.flavor == 'full' &&
+          steps.rel.outputs.cold != 'true' &&
+          steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-${{ hashFiles('tools/mobile-test/android/testnode/**/*.gradle', 'tools/mobile-test/android/testnode/gradle/wrapper/gradle-wrapper.properties') }}

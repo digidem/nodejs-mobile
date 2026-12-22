@@ -107,12 +107,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+      # Before materialize: mobile-src/ only exists on the recipe checkout.
+      - name: Release check
+        id: rel
+        uses: ./.github/actions/release-check
+        with:
+          token: ${{ github.token }}
+
       - uses: ./.github/actions/materialize
 
       - name: Install build utils
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib g++-multilib
+        uses: ./.github/actions/install-build-utils
 
       - name: Fetch libnode (Android) from the Build run
         uses: ./.github/actions/fetch-build-artifact
@@ -132,6 +137,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      # Saved by android-emulator-tests.yml; never restored on a release run.
+      # docs/BUILDING.md, "The Gradle dependency cache".
+      - name: Restore Gradle dependencies
+        id: gradle-cache
+        if: steps.rel.outputs.cold != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-deps-${{ hashFiles('tools/mobile-test/android/testnode/**/*.gradle', 'tools/mobile-test/android/testnode/gradle/wrapper/gradle-wrapper.properties') }}
 
       - name: Install testnode app NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$TESTNODE_NDK_VERSION"

@@ -140,8 +140,11 @@ jobs:
 
       - name: Build app + Espresso APKs
         working-directory: tools/mobile-test/android/testnode
+        # No Gradle dependency cache here: this job holds the BrowserStack
+        # credentials and gates publish (docs/BUILDING.md). Failed downloads
+        # are retried instead.
         run: |
-          ./gradlew --no-daemon \
+          ../gradlew-retry.sh --no-daemon \
             -PtestnodeAbis=${TARGET_ABI} -PtestnodeSkipTestAssets=true \
             :app:assembleDebug :app:assembleDebugAndroidTest
 

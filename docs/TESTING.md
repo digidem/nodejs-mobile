@@ -54,6 +54,7 @@ it through `tools/test.py`.
 | `build.yml` → `smoke-host` | ubuntu | PR · push `recipe` | C++ patches compile; `node -e` runs; `test-mobile-fetch` passes on that build run `--jitless` (see below); `test-mobile-system-ca` finds a non-empty system trust store; the curated list and the full `parallel` suite pass on the host build. Gates `ci-required` and `publish` |
 | `build.yml` → `build-*` / `combine-*` | ubuntu / macos | PR · push `recipe` | the cross-compile actually succeeds — the only check that compiles target code |
 | `build.yml` → `smoke-{android,ios}` (+ the NAPI symbol assert in `combine-android`) | ubuntu+KVM / macos | PR · push `recipe` | **boot smoke**: the exact shipping artifact boots and runs JS; NAPI symbols in `.dynsym` |
+| `build.yml` → `combine-ios` → CPU floor check | macos | PR · push `recipe` | **CPU floor**: the iOS device slice holds no instruction that the oldest supported chip, the A8, cannot run (see [CPU floor](#cpu-floor)) |
 | `build.yml` → `curated-tests-android` / `curated-tests-ios` | ubuntu+KVM / macos | PR · push `recipe` · releases | **curated device tests**: the curated subset + crc-native addon load on an x86_64 emulator and arm64 simulator |
 | `full-device-suite.yml` (also `build.yml` → `full-suite-android` / `full-suite-ios` on releases and on PRs that bump `upstream-base.txt`) | ubuntu+KVM / macos | nightly 03:00 UTC · dispatch · releases · upstream-bump PRs | **full device suite**: the whole non-`.status`-skipped `test/parallel` + `test/sequential` suite on both platforms, 4 round-robin shards each (`test.py --run=n,4`). The curated gate covers what someone chose; this covers everything else, so a test upstream adds tomorrow is picked up without anyone noticing it exists. On a PR that moves the pinned tag it also gates `ci-required` (via `full-suite-gate`): an upgrade carries whatever tests upstream added, and an allow-list gate cannot see them |
 | `build.yml` → `real-device-smoke-android` / `real-device-smoke-ios` | ubuntu / macos-15 + BrowserStack | releases (untagged version of record; required to publish) · dispatch | **real-device smoke**: boot + crc-native addon load on physical devices — Android arm64 (Pixel 9, 16 KB pages) via Espresso and iPhone via XCUITest. The iOS leg runs **once per flavor** (`ios_flavors`, both by default): a simulator is a macOS process and is not subject to the address-space limits a real iOS process is, so simulator-only coverage cannot tell you a flavor boots on hardware. Android is still full-only. Needs `BROWSERSTACK_USER`/`BROWSERSTACK_PW` secrets. |
@@ -414,6 +415,30 @@ native thread feeding a threadsafe function), then calls `process.exit(0)`.
 The first run passes only if `node_start()` returns 0 after teardown. The
 second, `test-addon-teardown-check.js`, reads the marker file the hooks
 appended to during teardown and checks that each of them ran.
+
+### CPU floor
+
+No device test runs the device slice on an old chip: the simulator has its
+own slice, and the real-device smoke uses a recent iPhone. That is how #17
+shipped: V8 took LSE atomics from the Apple Silicon build host's compiler into
+its builtins, and A10 devices died of SIGILL in `Builtins_AtomicsAdd`.
+
+`tools/mobile-test/check-cpu-floor.py` disassembles the device slice as
+`apple-a8` and again with every feature enabled, and fails if the two differ,
+listing the functions. PAC and BTI hints are exempt, as older cores run them
+as NOPs. It runs before the upload, so a failing framework is never
+published. A8 is the floor because the minimum is iOS 14.0, which runs on
+iPad Air 2 and iPad mini 4; change the script's `--mcpu` default when the
+minimum moves.
+
+The check cannot tell an instruction behind a runtime CPU check from one that
+is not. The iOS slice has none of either kind today, but the Android arm64
+`libnode.so` has 83 guarded ones (outline atomics, zlib's CRC32, cppgc and
+libunwind's MTE), so checking it would need an allow-list. The #17 leak cannot
+happen there anyway, because the Android snapshot is generated on an x86-64
+host. On 32-bit ARM and x86-64 there is nothing to compare: `--mattr=+all` is
+AArch64-only, and naming another CPU of the same baseline does not change the
+decode.
 
 ## Running tests locally
 
