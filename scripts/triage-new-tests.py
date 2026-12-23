@@ -13,8 +13,6 @@ unless --all is given. Categories, in the order they are reported:
 
   SPAWN-NODE      spawns a child node: cannot pass on Android, flaky on the
                   iOS simulator -- skip both
-  PERMISSION      --permission without --allow-fs-write, or drops fs/fs.write:
-                  the harness's verdict write is denied -- skip both
   IOS-FLAGS       V8 wasm flags iOS lite mode doesn't know ("bad option") --
                   skip iOS
   SPAWN-EXTERNAL  execs a non-node binary (mkfifo, sh, ...) -- judgement call
@@ -39,7 +37,6 @@ SPAWN_NODE = re.compile(
 SPAWN_EXTERNAL = re.compile(
     r"(?<![\w.])(execFileSync|execFile|execSync|exec|spawnSync|spawn)\(\s*['\"`]")
 FLAGS = re.compile(r"^//\s*Flags:(.*)")
-DROP_FS = re.compile(r"permission\.drop\(\s*['\"]fs(\.write)?['\"]")
 IOS_FLAG = re.compile(r"--(experimental-)?wasm-[\w-]+")
 SKIP_GUARD = re.compile(r"^if\s*\((.*)\)")
 
@@ -84,8 +81,6 @@ def classify(lines, flags_lines):
         if not m:
             continue
         flags = m.group(1)
-        if "--permission" in flags and "--allow-fs-write" not in flags:
-            hits.setdefault("PERMISSION", raw)
         if IOS_FLAG.search(flags):
             hits.setdefault("IOS-FLAGS", raw)
     for raw in lines:
@@ -96,9 +91,7 @@ def classify(lines, flags_lines):
             hits.setdefault("SPAWN-NODE", s)
         elif SPAWN_EXTERNAL.search(s):
             hits.setdefault("SPAWN-EXTERNAL", s)
-        if DROP_FS.search(s):
-            hits.setdefault("PERMISSION", s)
-    order = ("SPAWN-NODE", "PERMISSION", "IOS-FLAGS", "SPAWN-EXTERNAL")
+    order = ("SPAWN-NODE", "IOS-FLAGS", "SPAWN-EXTERNAL")
     return [(c, hits[c]) for c in order if c in hits]
 
 
